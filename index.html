@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tide Merge</title>
+<meta name="claude:search" content="Tide Merge is a sliding number puzzle similar to 2048. Swipe or use arrow keys to join matching tiles and reach 2048. Tiles deepen in sea colors as they grow.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#e6f2f1;--ink:#0d3b4c;--board:#b9d8d6;--cell:#d4e9e7;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#08222c;--ink:#d9f1ee;--board:#123845;--cell:#1b4856}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#08222c;--ink:#d9f1ee;--board:#123845;--cell:#1b4856}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px Fredoka,system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:20px}
+h1{margin:0;font-size:2.4rem}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:8px 0 14px}
+button{font:inherit;border:0;border-radius:99px;padding:10px 18px;background:var(--ink);color:var(--bg);cursor:pointer}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;background:var(--board);border-radius:18px;touch-action:none}
+.t{aspect-ratio:1;border-radius:12px;background:var(--cell);display:grid;place-items:center;font-weight:700;font-size:clamp(1.1rem,7vw,1.9rem);position:relative}
+.t b{position:absolute;inset:0;border-radius:12px;display:grid;place-items:center;z-index:1}
+#score{display:inline-block}
+.t i{position:absolute;inset:0;border-radius:12px;border:3px solid var(--ink);opacity:0;pointer-events:none;z-index:2}
+.bit{position:fixed;width:10px;height:10px;margin:-5px;border-radius:50%;pointer-events:none;z-index:3}
+.plus{display:inline-block;margin-left:6px;font-weight:700}
+#msg{min-height:1.5em;text-align:center}
+main{max-width:clamp(300px,calc(100vh - 270px),640px);min-width:min(100%,320px)}
+.bar{flex-wrap:wrap;gap:8px}
+button{min-height:44px;touch-action:manipulation}
+#board{container-type:inline-size}
+.t{font-size:8cqw;min-width:0}
+#track{height:8px;margin-bottom:10px;border-radius:9px;background:var(--board);overflow:hidden}
+#fill{height:100%;width:0;background:#f2a65a;transition:width .5s cubic-bezier(.3,1.6,.5,1)}
+@media(orientation:landscape) and (max-height:600px){
+main{max-width:860px;display:grid;grid-template-columns:1fr minmax(0,calc(100vh - 40px));column-gap:20px;align-content:center;align-items:start}
+main>*{grid-column:1}
+#board{grid-column:2;grid-row:1/span 6}
+}
+body{overscroll-behavior:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.cheer{position:fixed;left:0;right:0;top:45%;text-align:center;font-size:2.6rem;font-weight:700;pointer-events:none;z-index:4;text-shadow:0 2px 0 var(--bg),0 0 14px var(--bg)}
+button{transition:transform .12s}
+button:hover{transform:scale(1.06)}
+button:active{transform:scale(.94)}
+.sea{position:fixed;bottom:-60px;border-radius:50%;border:2px solid var(--ink);opacity:.15;pointer-events:none;z-index:-1;animation:rise linear infinite}
+@keyframes rise{50%{translate:25px -55vh}to{translate:0 -115vh}}
+h1 span{display:inline-block;white-space:pre}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.t b.glow{box-shadow:0 0 14px 3px #f2a65a}
+@media(prefers-reduced-motion:reduce){.sea{display:none}h1 span,.t b.glow{animation:none}button{transition:none}}
+body{background:radial-gradient(circle at 10% 0,rgba(63,208,201,.55),transparent 55%),radial-gradient(circle at 100% 100%,rgba(138,108,240,.5),transparent 55%),var(--bg);background-attachment:fixed;min-height:100vh}
+#board,button,#track,.bar>span:first-child{background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 45%,rgba(255,255,255,.2));border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 10px 28px rgba(0,30,60,.22)}
+button{color:var(--ink)}
+.bar>span:first-child{padding:10px 16px;border-radius:99px}
+#board{border-radius:28px;gap:9px;padding:10px}
+.t{background:rgba(255,255,255,.14);border-radius:18px;box-shadow:inset 0 1px 2px rgba(255,255,255,.45)}
+.t b{border-radius:18px;border:1px solid rgba(255,255,255,.55);background-image:linear-gradient(165deg,rgba(255,255,255,.6),rgba(255,255,255,.08) 42%,rgba(255,255,255,0) 70%,rgba(255,255,255,.3))!important;box-shadow:inset 0 2px 2px rgba(255,255,255,.7),0 4px 8px rgba(0,30,60,.22)}
+
+body{--g1:rgba(63,208,201,.55);--g2:rgba(138,108,240,.5);background-image:radial-gradient(circle at 10% 0,var(--g1),transparent 55%),radial-gradient(circle at 100% 100%,var(--g2),transparent 55%)}
+body[data-skin="1"]{--g1:rgba(255,150,90,.6);--g2:rgba(230,70,150,.5)}
+body[data-skin="2"]{--g1:rgba(30,60,160,.6);--g2:rgba(20,160,120,.45)}
+body[data-skin="1"] #board{filter:hue-rotate(140deg)}
+body[data-skin="2"] #board{filter:hue-rotate(45deg) saturate(1.4)}
+.t b{align-content:center;line-height:1}
+.t b small{font-size:.75em;display:block;animation:bob 2s ease-in-out infinite}
+.fish{position:fixed;left:-60px;font-size:1.8rem;z-index:-1;opacity:.6;pointer-events:none;animation:swim linear infinite}
+@keyframes swim{to{translate:calc(100vw + 120px) 0}}
+.wave{position:fixed;left:0;bottom:0;width:200%;height:70px;z-index:-1;pointer-events:none;fill:var(--ink);opacity:.12;animation:roll 7s linear infinite}
+@keyframes roll{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.fish,.wave,.t b small{animation:none}.fish{display:none}}
+</style>
+</head>
+<body>
+<svg class="wave" viewBox="0 0 800 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 35Q100 0 200 35T400 35T600 35T800 35V70H0Z"/></svg>
+<main>
+<h1>Tide Merge</h1>
+<p>Swipe or use arrow keys. Join matching tiles to reach 2048.</p>
+<div class="bar"><span>Score <b id="score">0</b>, best <b id="best">0</b></span><span><button id="undo">Undo</button> <button id="mute">Sound on</button> <button id="skin">Theme</button> <button id="new">New game</button></span></div>
+<div id="track" title="Progress to 2048"><div id="fill"></div></div>
+<div id="board" aria-label="Game board"></div>
+<p id="msg" role="status"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const colors=["#c9f0e4","#a3e4d7","#76d0cc","#4bb8c4","#2f9ab8","#247ca8","#1f6094","#1d477d","#2c3270","#45286b","#f2a65a"];
+let g,score,won,past=[],best=0;
+try{best=+localStorage.getItem("tide-best")||0}catch(e){}
+function add(){
+  const free=g.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  const i=free[Math.random()*free.length|0];
+  g[i]=Math.random()<.9?2:4;return i;
+}
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function tile(v){
+  if(!v)return "";
+  const n=Math.min(Math.log2(v)-1,10);
+  return `<b class="${v>=128?"glow":""}" style="background:${colors[n]}d9;color:${n<5||n>9?"#08303d":"#fff"};${v>999?"font-size:6.2cqw":""}"><small>${["🫧","🐚","🦐","🐠","🦀","🐙","🐢","🐬","🦈","🐳","👑"][n]}</small>${v}</b>`;
+}
+let ac,muted=false;
+function wake(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume()}catch(e){}
+}
+["pointerdown","pointerup","keydown"].forEach(n=>addEventListener(n,wake,true));
+function tone(f,to=f,dur=.12,delay=0,type="sine",vol=.15){
+  if(!ac||muted)return;
+  const t=ac.currentTime+delay,o=ac.createOscillator(),a=ac.createGain();
+  o.type=type;
+  o.frequency.setValueAtTime(f,t);
+  o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  a.gain.setValueAtTime(vol,t);
+  a.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(a).connect(ac.destination);
+  o.start(t);o.stop(t+dur);
+}
+function burst(el,count,delay=0){
+  if(calm)return;
+  const r=el.getBoundingClientRect();
+  for(let k=0;k<count;k++){
+    const s=document.createElement("span"),a=Math.random()*6.28,d=40+Math.random()*(count>30?220:70);
+    s.className="bit";
+    s.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${colors[2+Math.random()*9|0]}`;
+    document.body.append(s);
+    s.animate([{transform:"none",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(.3)`,opacity:0}],{duration:600+Math.random()*400,delay,easing:"ease-out",fill:"both"}).onfinish=()=>s.remove();
+  }
+}
+function draw(slides=[],added,gain=0){
+  $("board").innerHTML=g.map(v=>`<div class="t">${tile(v)}</div>`).join("");
+  $("score").textContent=score;$("best").textContent=best;
+  $("fill").style.width=Math.min(100,Math.log2(Math.max(...g,2))/11*100)+"%";
+  $("undo").disabled=!past.length;
+  $("undo").style.opacity=past.length?1:.45;
+  try{localStorage.setItem("tide-save",JSON.stringify({g,score}))}catch(e){}
+  if(calm)return;
+  const c=$("board").children;
+  const from=(a,b)=>`translate(${c[a].offsetLeft-c[b].offsetLeft}px,${c[a].offsetTop-c[b].offsetTop}px)`;
+  const slide=(el,a,b)=>el.animate([{transform:from(a,b)},{transform:"none"}],{duration:130,easing:"ease-out"});
+  slides.forEach(s=>{
+    const main=c[s.to].querySelector("b");
+    if(s.src.length==1){slide(main,s.src[0],s.to);return}
+    s.src.forEach(a=>{
+      c[s.to].insertAdjacentHTML("beforeend",tile(s.v));
+      const ghost=c[s.to].lastChild;
+      slide(ghost,a,s.to).onfinish=()=>ghost.remove();
+    });
+    main.animate([{transform:"scale(.8)"},{transform:"scale(1.2)"},{transform:"scale(1)"}],{duration:200,delay:130,fill:"backwards"});
+    main.animate([{opacity:0},{opacity:0}],{duration:130});
+    c[s.to].insertAdjacentHTML("beforeend","<i></i>");
+    const ring=c[s.to].lastChild;
+    ring.animate([{opacity:.6,transform:"scale(1)"},{opacity:0,transform:"scale(1.4)"}],{duration:350,delay:130}).onfinish=()=>ring.remove();
+    if(s.v>=64)burst(c[s.to],8,130);
+  });
+  if(added!==undefined)c[added].querySelector("b").animate([{transform:"scale(0)"},{transform:"scale(1)"}],{duration:160,delay:130,fill:"backwards"});
+  if(gain){
+    $("score").insertAdjacentHTML("beforeend",`<span class="plus">+${gain}</span>`);
+    const f=$("score").lastChild;
+    f.animate([{opacity:1,transform:"translateY(0)"},{opacity:0,transform:"translateY(-20px)"}],600).onfinish=()=>f.remove();
+  }
+}
+function start(){past=[];g=Array(16).fill(0);score=0;won=false;$("msg").textContent="";add();add();draw();
+  if(!calm)[...$("board").children].forEach((c,i)=>c.animate([{opacity:0,transform:"translateY(-30px) scale(.6)"},{opacity:1,transform:"none"}],{duration:300,delay:(i%4+(i/4|0))*45,easing:"ease-out",fill:"backwards"}));
+}
+function move(d){
+  const old=g.join(),slides=[],before=score,prev=g.slice();
+  for(let r=0;r<4;r++){
+    const ids=[0,1,2,3].map(c=>d==0?r*4+c:d==1?r*4+3-c:d==2?c*4+r:(3-c)*4+r);
+    const from=ids.filter(i=>g[i]),line=from.map(i=>g[i]),out=[];
+    for(let k=0;k<line.length;k++){
+      if(line[k]===line[k+1]){slides.push({to:ids[out.length],src:[from[k],from[k+1]],v:line[k]});out.push(line[k]*2);score+=line[k]*2;k++}
+      else{slides.push({to:ids[out.length],src:[from[k]]});out.push(line[k])}
+    }
+    ids.forEach((i,k)=>g[i]=out[k]||0);
+  }
+  if(g.join()===old){
+    tone(140,90,.15,0,"square",.06);
+    if(!calm)$("board").animate([0,-8,8,-5,5,0].map(x=>({transform:`translateX(${x}px)`})),250);
+    return;
+  }
+  past.push([prev,before]);if(past.length>5)past.shift();
+  const added=add();
+  tone(900,1500,.07,.16,"sine",.04);
+  if(score>best){best=score;try{localStorage.setItem("tide-best",best)}catch(e){}}
+  draw(slides,added,score-before);
+  const merges=slides.filter(s=>s.src.length>1).length;
+  if(merges&&!muted&&navigator.vibrate)navigator.vibrate(15*merges);
+  tone(300,180,.08,0,"triangle",.08);
+  slides.filter(s=>s.src.length>1).forEach((s,i)=>{
+    const f=220*Math.pow(2,Math.min(Math.log2(s.v),11)/6);
+    tone(f,f*1.5,.16,.12+i*.08);
+  });
+  if(!calm&&merges){
+    $("score").animate([{transform:"scale(1)"},{transform:"scale(1.4)"},{transform:"scale(1)"}],300);
+    if(merges>1){
+      const t=document.createElement("div");
+      t.className="cheer";
+      t.textContent=merges>2?"Tidal wave!":"Double splash!";
+      document.body.append(t);
+      t.animate([{opacity:0,transform:"scale(.5)"},{opacity:1,transform:"scale(1.15)",offset:.3},{opacity:0,transform:"translateY(-60px)"}],800).onfinish=()=>t.remove();
+    }
+  }
+  if(!won&&g.includes(2048)){won=true;[523,659,784,1047].forEach((f,i)=>tone(f,f,.3,.2+i*.14));burst($("board"),40,200);$("msg").textContent="You reached 2048! Keep going for a higher score."}
+  const stuck=g.every((v,i)=>v&&(i%4==3||v!==g[i+1])&&(i>11||v!==g[i+4]));
+  if(stuck){
+    [392,330,262,196].forEach((f,i)=>tone(f,f*.95,.3,.4+i*.2,"triangle"));
+    $("msg").textContent="No moves left. Press New game to try again.";
+    if(!calm)[...$("board").children].forEach((c,i)=>c.animate([{opacity:1},{opacity:.45}],{duration:300,delay:400+i*50,fill:"forwards"}));
+  }
+}
+addEventListener("keydown",e=>{
+  const d={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3,a:0,d:1,w:2,s:3}[e.key];
+  if(d!==undefined){e.preventDefault();move(d)}
+});
+let p;
+$("board").onpointerdown=e=>{p=[e.clientX,e.clientY];$("board").setPointerCapture(e.pointerId)};
+$("board").onpointermove=e=>{
+  if(!p)return;
+  const x=e.clientX-p[0],y=e.clientY-p[1];
+  if(Math.max(Math.abs(x),Math.abs(y))<24)return;
+  p=null;
+  move(Math.abs(x)>Math.abs(y)?(x<0?0:1):(y<0?2:3));
+};
+$("board").onpointerup=$("board").onpointercancel=()=>p=null;
+$("new").onclick=()=>{start();[440,554,659].forEach((f,i)=>tone(f,f,.12,i*.07))};
+$("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"Sound off":"Sound on"};
+const h=document.querySelector("h1");
+h.setAttribute("aria-label",h.textContent);
+h.innerHTML=[...h.textContent].map((l,i)=>`<span aria-hidden="true" style="animation-delay:${i*.1}s">${l}</span>`).join("");
+
+$("undo").onclick=()=>{
+  if(!past.length)return;
+  [g,score]=past.pop();
+  $("msg").textContent="";
+  draw();
+  tone(500,250,.15);
+  if(!calm)$("board").animate([{transform:"rotate(-3deg) scale(.95)"},{transform:"none"}],250);
+};
+addEventListener("click",e=>{if(e.target.closest("button")){tone(1400,2100,.09,0,"sine",.07);tone(2100,2800,.12,.03,"sine",.04)}});
+let skin=0;
+try{skin=+localStorage.getItem("tide-skin")||0}catch(e){}
+document.body.dataset.skin=skin;
+$("skin").onclick=()=>{
+  skin=(skin+1)%3;document.body.dataset.skin=skin;
+  try{localStorage.setItem("tide-skin",skin)}catch(e){}
+  if(!calm)$("board").animate([{transform:"rotateY(90deg)"},{transform:"none"}],350);
+};
+["🐠","🐟","🐡"].forEach((f,i)=>{
+  const e=document.createElement("span");e.className="fish";e.textContent=f;e.setAttribute("aria-hidden","true");
+  e.style.cssText=`top:${12+i*33}%;animation-duration:${14+i*5}s;animation-delay:-${i*6}s;scale:-1 1`;
+  e.style.scale="none";e.innerHTML=`<span style="display:inline-block;transform:scaleX(-1)">${f}</span>`;
+  document.body.append(e);
+});
+let saved;
+try{saved=JSON.parse(localStorage.getItem("tide-save"))}catch(e){}
+start();
+if(saved&&saved.g&&saved.g.length==16){g=saved.g;score=saved.score;won=Math.max(...g)>=2048;draw()}
+</script>
+</body>
+</html>
